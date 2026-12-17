@@ -7,5 +7,7 @@
   "iot_class": "cloud_polling",
   "requirements": [],
   "dependencies": [],
-  "codeowners": ["@zhaoyibo"]
+  "codeowners": [
+    "@zhaoyibo"
+  ]
 }
