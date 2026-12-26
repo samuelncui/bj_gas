@@ -19,11 +19,14 @@ STEP_QRY_URL = "https://zt.bjgas.com/bjgas-server/r/api?sysName=CCB&apiName=CM-M
 MAX_PRICE_STEP = 5
 
 
-class LoginFailed(Exception):
+class AuthFailed(Exception):
     pass
 
 
-class AuthFailed(Exception):
+# 登录失败（refresh_token 被服务端拒绝：凭据失效 invalid_client、风控锁 IP ip is locked、
+# 网络错误等）。继承 AuthFailed，使 async_load_entities 能统一按「认证类失败」低频重试，
+# 避免高频重试触发服务端风控锁 IP（2026-12-27 事故：30 秒重试风暴 11412 次致 ip is locked）
+class LoginFailed(AuthFailed):
     pass
 
 
