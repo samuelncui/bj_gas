@@ -19,11 +19,14 @@ STEP_QRY_URL = "https://zt.bjgas.com/bjgas-server/r/api?sysName=CCB&apiName=CM-M
 MAX_PRICE_STEP = 5
 
 
-class LoginFailed(Exception):
+class AuthFailed(Exception):
     pass
 
 
-class AuthFailed(Exception):
+# 登录失败（refresh_token 被服务端拒绝：凭据失效 invalid_client、风控锁 IP ip is locked、
+# 网络错误等）。继承 AuthFailed，使 async_load_entities 能统一按「认证类失败」低频重试，
+# 避免高频重试触发服务端风控锁 IP（2026-12-27 事故：30 秒重试风暴 11412 次致 ip is locked）
+class LoginFailed(AuthFailed):
     pass
 
 
@@ -140,14 +143,18 @@ class GASData:
             raise InvalidData(f"async_get_userinfo error: {body}")
 
         data = body["rows"][0]
-        return {
+        result = {
             "last_update": data["fiscalDate"],
             "balance": float(data["remainAmt"]),
             "battery_voltage": float(data["batteryVoltage"]),
             "current_price": float(data["gasPrice"]),
-            "month_reg_qty": float(data["regQty"]),
             "mtr_status": data["mtrStatus"],
         }
+        # 实测部分表型接口不返回 regQty（当月用气）字段，缺失时跳过该传感器
+        reg_qty = data.get("regQty")
+        if reg_qty:
+            result["month_reg_qty"] = float(reg_qty)
+        return result
 
     @_with_login_retry
     async def get_week(self, user_code):
